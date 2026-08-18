@@ -56,3 +56,13 @@ func (m *Manager) ListPolicies() []model.ResourcePolicy {
 	}
 	return result
 }
+
+func (m *Manager) effectivePolicy(path string) (model.ResourcePolicy, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if policy, ok := m.policies[path]; ok { return policy, true }
+	for _, ancestor := range namespace.Ancestors(path) {
+		if policy, ok := m.policies[ancestor]; ok { return policy, true }
+	}
+	return model.ResourcePolicy{}, false
+}
